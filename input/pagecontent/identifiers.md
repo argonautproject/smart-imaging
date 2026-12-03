@@ -31,7 +31,7 @@ A simplified view of hospital imaging (inspired by the [IHE Radiology profiles](
 
 ### Mapping between the models
 
-Clinical FHIR, imaging FHIR, and DICOM each represent a view of the same study. The shared identifiers are what let an app (or an Imaging Server) walk between them:
+Clinical FHIR, imaging FHIR, and DICOM each represent a view of the same study. The shared identifiers are what let a client (or an Imaging Server) walk between them:
 
 <div style="text-align: center; margin: 1.5em 0;">
 <picture>
@@ -44,7 +44,7 @@ Clinical FHIR, imaging FHIR, and DICOM each represent a view of the same study. 
 * **On the Imaging FHIR Server**, `ImagingStudy` mirrors the released DICOM hierarchy: the Study Instance UID as its identifier, series and instance UIDs and SOP Classes within, a reference to the FHIR `Patient` resource, optionally a `basedOn` reference carrying the Accession Number, and study- or series-level `endpoint` references to access services, including WADO-RS. An MRN may be used internally to map that patient to imaging records.
 * **On the Clinical FHIR Server**, the `ServiceRequest` carries the Accession Number and the `DiagnosticReport` should reference the study by Study Instance UID — an *identifier reference*, not necessarily a resolvable URL.
 
-A clinical record can identify a study by Study Instance UID without recording its retrieval URL. The app locates the study and any advertised WADO-RS Endpoints using `patient={patient-reference}&identifier=urn:oid:{uid}`, with the Patient reference forms described in [Finding studies](specification.html#patient-references).
+A clinical record can identify a study by Study Instance UID without recording its retrieval URL. The client locates the study and any advertised WADO-RS Endpoints using `patient={patient-reference}&identifier=urn:oid:{uid}`, with the Patient reference forms described in [Finding studies](specification.html#patient-references).
 
 When the Patient is managed by the Clinical FHIR Server, the Imaging FHIR Server can fetch that Patient and obtain its MRN to map to PACS records. See [Authorization](specification.html#authorization).
 

@@ -1,34 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 858" width="400" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="The client presents the same existing SMART access token on every FHIR and WADO-RS request. Six-step SMART Imaging Access timeline: discover the imaging endpoint, authorize, get an access token, optionally fetch clinical data, find studies, and fetch images. The collective Imaging Server contains Imaging FHIR Server, providing ImagingStudy and Endpoint, and DICOMweb Server, providing WADO-RS retrieval. Each resource server introspects the token with the Authorization Server, then performs a visible study-access policy check before returning authorized studies or images.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 858" width="400" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="SMART App Launch timeline under the single-token baseline: discover the imaging endpoint, authorize, get an access token, optionally fetch clinical data, find studies, and fetch images. Each request uses a currently valid token authorized for its recipient and data; refreshed or newly issued tokens are accepted. The collective Imaging Server contains Imaging FHIR Server, providing ImagingStudy and Endpoint, and DICOMweb Server, providing WADO-RS retrieval. Each resource server introspects the current token with the Authorization Server, then applies current study-access policy before returning authorized studies or images.">
   <line x1="36" y1="44" x2="36" y2="820" stroke="#d5dae2" stroke-width="2"/>
 
   <!-- Step 1 -->
   <circle cx="36" cy="48" r="13" fill="#2563eb"/>
   <text x="36" y="52.5" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
   <text x="64" y="52" font-size="13" font-weight="700" fill="#1f2430">Discover the imaging endpoint</text>
-  <text x="64" y="72" font-size="10.5" font-weight="600" fill="#8a93a1">App → Clinical FHIR Server</text>
+  <text x="64" y="72" font-size="10.5" font-weight="600" fill="#8a93a1">Client → Clinical FHIR Server</text>
   <text x="64" y="92" font-size="10.5" fill="#3c4453" font-family="ui-monospace, Menlo, Consolas, monospace">GET …/.well-known/smart-configuration</text>
   <text x="64" y="109" font-size="10.5" fill="#5b6472">→ associated endpoint flagged smart-imaging-access</text>
 
   <!-- Step 2 -->
   <circle cx="36" cy="146" r="13" fill="#2563eb"/>
   <text x="36" y="150.5" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
-  <text x="64" y="150" font-size="13" font-weight="700" fill="#1f2430">Authorize</text>
-  <text x="64" y="170" font-size="10.5" font-weight="600" fill="#8a93a1">App → Authorization Server</text>
+  <text x="64" y="150" font-size="13" font-weight="700" fill="#1f2430">Authorize — SMART App Launch</text>
+  <text x="64" y="170" font-size="10.5" font-weight="600" fill="#8a93a1">Client → Authorization Server</text>
   <text x="64" y="190" font-size="10.5" fill="#5b6472">User approves sharing imaging + clinical data</text>
 
   <!-- Step 3 -->
   <circle cx="36" cy="226" r="13" fill="#2563eb"/>
   <text x="36" y="230.5" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
   <text x="64" y="230" font-size="13" font-weight="700" fill="#1f2430">Get the access token</text>
-  <text x="64" y="250" font-size="10.5" font-weight="600" fill="#8a93a1">App → Authorization Server</text>
+  <text x="64" y="250" font-size="10.5" font-weight="600" fill="#8a93a1">Client → Authorization Server</text>
   <text x="64" y="270" font-size="10.5" fill="#5b6472">POST /token → access token + patient context</text>
-  <text x="64" y="287" font-size="10.5" fill="#5b6472">Same SMART token for all FHIR + WADO-RS requests</text>
+  <text x="64" y="287" font-size="10.5" fill="#5b6472">Single-token baseline; refreshed/new tokens accepted</text>
 
   <!-- Step 4 -->
   <circle cx="36" cy="306" r="13" fill="#2563eb"/>
   <text x="36" y="310.5" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
   <text x="64" y="310" font-size="13" font-weight="700" fill="#1f2430">Fetch clinical data (optional)</text>
-  <text x="64" y="330" font-size="10.5" font-weight="600" fill="#8a93a1">App → Clinical FHIR Server</text>
+  <text x="64" y="330" font-size="10.5" font-weight="600" fill="#8a93a1">Client → Clinical FHIR Server</text>
   <text x="64" y="350" font-size="10.5" fill="#3c4453" font-family="ui-monospace, Menlo, Consolas, monospace">GET Patient/123</text>
 
   <!-- Collective imaging role, containing both resource-server interfaces -->
@@ -39,7 +39,7 @@
   <circle cx="36" cy="418" r="13" fill="#0d9488"/>
   <text x="36" y="422.5" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
   <text x="64" y="422" font-size="13" font-weight="700" fill="#1f2430">Find studies</text>
-  <text x="64" y="442" font-size="10.5" font-weight="600" fill="#8a93a1">App → Imaging FHIR Server</text>
+  <text x="64" y="442" font-size="10.5" font-weight="600" fill="#8a93a1">Client → Imaging FHIR Server</text>
   <text x="64" y="462" font-size="10.5" fill="#3c4453" font-family="ui-monospace, Menlo, Consolas, monospace">GET ImagingStudy?patient=123</text>
   <text x="64" y="479" font-size="10.5" fill="#3c4453" font-family="ui-monospace, Menlo, Consolas, monospace">    &amp;_include=ImagingStudy:endpoint</text>
   <text x="64" y="498" font-size="10.5" fill="#6d28d9">Token introspection → Authorization Server</text>
@@ -53,7 +53,7 @@
   <circle cx="36" cy="664" r="13" fill="#0d9488"/>
   <text x="36" y="668.5" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">6</text>
   <text x="64" y="668" font-size="13" font-weight="700" fill="#1f2430">Fetch images</text>
-  <text x="64" y="688" font-size="10.5" font-weight="600" fill="#8a93a1">App → DICOMweb Server (WADO-RS)</text>
+  <text x="64" y="688" font-size="10.5" font-weight="600" fill="#8a93a1">Client → DICOMweb Server (WADO-RS)</text>
   <text x="64" y="708" font-size="10.5" fill="#3c4453" font-family="ui-monospace, Menlo, Consolas, monospace">GET {address}/studies/{uid}</text>
   <text x="64" y="727" font-size="10.5" fill="#6d28d9">Token introspection → Authorization Server</text>
   <text x="64" y="746" font-size="10.5" fill="#6d28d9">← Active token · patient context · imaging scopes</text>

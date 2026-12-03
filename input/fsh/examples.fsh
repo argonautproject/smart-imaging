@@ -84,21 +84,21 @@ Description: "An MR study that references a standalone WADO-RS Endpoint resource
 * series.instance.number = 1
 * series.instance.sopClass = urn:ietf:rfc:3986#urn:oid:1.2.840.10008.5.1.4.1.1.4
 
-// ---------- Search response with a response-local capability Endpoint ----------
+// ---------- Search response with a response-local study-context Endpoint ----------
 
-Instance: capability-endpoint-inline
+Instance: study-context-endpoint-inline
 InstanceOf: SmartWadoEndpoint
 Usage: #inline
 * id = "7d30f876-3d28-4c21-9f9d-13bfa9dd42a0"
 * status = #active
 * connectionType = $ConnType#dicom-wado-rs
 * payloadType = $PayloadType#any
-* address = "https://imaging.example.org/wado-capability/opaque-example-capability"
+* address = "https://imaging.example.org/wado-rs/illustrative-signed-context"
 
-Instance: capability-study-inline
+Instance: study-context-study-inline
 InstanceOf: SmartImagingStudy
 Usage: #inline
-* id = "imaging-study-capability"
+* id = "imaging-study-context"
 * identifier[dicomUid].system = "urn:dicom:uid"
 * identifier[dicomUid].value = "urn:oid:1.2.840.99999999.19341866.1571297684"
 * status = #available
@@ -122,27 +122,29 @@ Usage: #inline
 * series.instance[2].number = 3
 * series.instance[2].sopClass = urn:ietf:rfc:3986#urn:oid:1.2.840.10008.5.1.4.1.1.2
 
-Instance: imaging-capability-search-response
+Instance: imaging-study-context-search-response
 InstanceOf: Bundle
 Usage: #example
-Title: "ImagingStudy search with a response-local capability Endpoint"
+Title: "ImagingStudy search with a response-local study-context Endpoint"
 Description: """
-An authorized search response containing a CT study and an Endpoint specific
-to the requesting SMART token. The ImagingStudy references the Endpoint's
-urn:uuid fullUrl. The client resolves that reference within this Bundle, appends
-the study path to Endpoint.address, and presents the same SMART access token
-when retrieving DICOM data. The retrieval service validates the token, the
-capability, and their binding. The URL and UUID are illustrative values.
+An authorized search response containing a CT study and a response-local WADO-RS
+Endpoint carrying illustrative signed study context in its path prefix. The
+ImagingStudy references the Endpoint's urn:uuid fullUrl. The client resolves that
+reference within this Bundle, preserves the Endpoint.address path prefix when
+appending retrieval paths, and presents a currently valid SMART access token
+authorizing the retrieval (including refreshed or newly issued tokens). The
+retrieval service validates the current token, current policy, and any optional
+signed context. The URL path and UUID are illustrative values.
 """
 * type = #searchset
 * total = 1
 * link[0].relation = "self"
 * link[0].url = "https://imaging.example.org/fhir/ImagingStudy?patient=https%3A%2F%2Fclinical.example.org%2Ffhir%2FPatient%2Fpatient-example&_include=ImagingStudy:endpoint"
-* entry[0].fullUrl = "https://imaging.example.org/fhir/ImagingStudy/imaging-study-capability"
-* entry[0].resource = capability-study-inline
+* entry[0].fullUrl = "https://imaging.example.org/fhir/ImagingStudy/imaging-study-context"
+* entry[0].resource = study-context-study-inline
 * entry[0].search.mode = #match
 * entry[1].fullUrl = "urn:uuid:7d30f876-3d28-4c21-9f9d-13bfa9dd42a0"
-* entry[1].resource = capability-endpoint-inline
+* entry[1].resource = study-context-endpoint-inline
 * entry[1].search.mode = #include
 
 // ---------- Search response Bundle ----------
@@ -151,7 +153,7 @@ Instance: imaging-search-response
 InstanceOf: Bundle
 Usage: #example
 Title: "ImagingStudy search response"
-Description: "What an app receives from `GET [imaging-base]/ImagingStudy?patient=...&_include=ImagingStudy:endpoint`."
+Description: "What a client receives from `GET [imaging-base]/ImagingStudy?patient=...&_include=ImagingStudy:endpoint`."
 * type = #searchset
 * total = 2
 * link[0].relation = "self"
@@ -226,7 +228,7 @@ Instance: imaging-study-series-endpoint
 InstanceOf: SmartImagingStudy
 Usage: #example
 Title: "ImagingStudy with series in separate archives"
-Description: "A CT study with two released series in separate archives, each with a direct SMART WADO-RS Endpoint and its complete instance inventory. No study-level Endpoint is advertised. The App retrieves each series or instance from its designated Endpoint rather than assuming either archive can return the whole study. The source does not supply series or instance numbers for the second series."
+Description: "A CT study with two released series in separate archives, each with a direct SMART WADO-RS Endpoint and its complete instance inventory. No study-level Endpoint is advertised. The Client retrieves each series or instance from its designated Endpoint rather than assuming either archive can return the whole study. The source does not supply series or instance numbers for the second series."
 * identifier[dicomUid].system = "urn:dicom:uid"
 * identifier[dicomUid].value = "urn:oid:1.2.840.99999999.20261112.2"
 * status = #available
