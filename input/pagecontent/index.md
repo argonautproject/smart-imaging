@@ -53,8 +53,13 @@ In scope:
 Out of scope (for now):
 
 * Writing or uploading imaging data
-* DICOM capabilities beyond the minimum retrieval requirements in [Retrieving images](specification.html#retrieving-images)
+* DICOM capabilities beyond the retrieval and transfer-syntax requirements in [Retrieving images](specification.html#retrieving-images)
+* Standardized QIDO-RS authorization profiles and SMART-launchable web viewer launch contracts (servers may list non-WADO-RS Endpoints such as QIDO-RS or interactive viewers via open slicing, without granting them the client's SMART imaging token)
 * Cross-organization trust agreements, patient matching, record location, and destination-system import workflows
+
+### Relationship to IHE MADO
+
+This guide's released `ImagingStudy` UID hierarchy is designed to remain compatible with [IHE MADO (Manifest-based Access to DICOM Objects)](https://profiles.ihe.net/RAD/MADO/) without taking a normative dependency on MADO profiles. Servers supporting MADO can include optional MADO elements—such as `MadoKeyObjectDocumentTitle`, `basedOn` order references, or `DCM#121022` alongside `v2-0203#ACSN` on `identifier[accession]`—while keeping SMART Imaging Access self-contained for FHIR R4 discovery, SMART authorization, direct accession search, and WADO-RS retrieval.
 
 ### History
 
