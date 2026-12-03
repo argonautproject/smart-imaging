@@ -341,7 +341,7 @@ In the single-token baseline, the client SHALL send a currently valid SMART acce
 
 ```
 GET https://imaging.example.org/wado-rs/studies/1.2.840.99999999.19341866.1571297684
-Accept: multipart/related; type=application/dicom; transfer-syntax=*
+Accept: multipart/related; type="application/dicom"; transfer-syntax=*
 Authorization: Bearer access-token-value-unguessable
 ```
 
@@ -349,11 +349,25 @@ For the [study with series in separate archives](ImagingStudy-imaging-study-seri
 
 ```
 GET https://archive-two.example.org/dicom-web/studies/1.2.840.99999999.20261112.2/series/1.2.840.99999999.20261112.2.2/instances/1.2.840.99999999.20261112.2.2.1
-Accept: multipart/related; type=application/dicom; transfer-syntax=*
+Accept: multipart/related; type="application/dicom"; transfer-syntax=*
 Authorization: Bearer access-token-value-unguessable
 ```
 
-**Handling inventory mismatches.** Clients SHALL be robust to (i.e., SHALL NOT fail solely because of) a study- or series-level WADO-RS response that returns more or fewer series or instances than a previously fetched `ImagingStudy` indicated — for example, when the `ImagingStudy` is out of date or released content changed between search and retrieval.
+**Transfer-syntax requests.** Clients express supported DICOM transfer syntaxes and preferences in the `Accept` header using `q` weights per [DICOM PS3.18 §8.7.3](https://dicom.nema.org/medical/dicom/current/output/chtml/part18/sect_8.7.3.html) and [§8.7.5](https://dicom.nema.org/medical/dicom/current/output/chtml/part18/sect_8.7.5.html). Omitting `transfer-syntax` requests uncompressed Explicit VR Little Endian (`1.2.840.10008.1.2.1`).
+
+Common request patterns:
+
+* **Lossless compression preferred, uncompressed fallback:**
+  ```
+  Accept: multipart/related; type="application/dicom"; transfer-syntax=1.2.840.10008.1.2.4.90; q=1.0, multipart/related; type="application/dicom"; transfer-syntax=1.2.840.10008.1.2.4.80; q=0.9, multipart/related; type="application/dicom"; transfer-syntax=1.2.840.10008.1.2.4.70; q=0.8, multipart/related; type="application/dicom"; transfer-syntax=1.2.840.10008.1.2.1; q=0.5
+  ```
+* **Uncompressed Explicit VR Little Endian:** `Accept: multipart/related; type="application/dicom"; transfer-syntax=1.2.840.10008.1.2.1`
+* **As stored (no added lossy compression):** `Accept: multipart/related; type="application/dicom"; transfer-syntax=*`
+* **Lossy for quick viewing with lossless/uncompressed fallback:** list a lossy syntax at a higher `q` value with lossless or uncompressed fallbacks.
+
+Clients that store, archive, or forward retrieved studies SHOULD request a lossless or as-stored representation (`transfer-syntax=*` or lossless syntaxes) rather than a lossy-compressed derivation. If a study- or series-level request receives `406 Not Acceptable`, the client can retry with a broader `Accept` list (such as `transfer-syntax=*` if it can decode additional syntaxes) or retrieve individual series or instances.
+
+**Handling inventory mismatches.** Clients SHALL be robust to (i.e., SHALL NOT fail solely because of) a study- or series-level WADO-RS response that returns more or fewer series or instances than a previously fetched `ImagingStudy` indicated — for example, when the `ImagingStudy` is out of date, released content changed between search and retrieval, or a requested lossy derivation assigns new SOP Instance UIDs.
 
 **Optional operations.** Clients SHOULD degrade gracefully when optional operations are unavailable, using series- or instance-level retrieval, or full-study retrieval where a study-level WADO-RS Endpoint is advertised.
 
@@ -363,23 +377,30 @@ Authorization: Bearer access-token-value-unguessable
 
 **Required retrieval operations.** The DICOMweb Server SHALL support series- and instance-level retrieval at every SMART WADO-RS Endpoint for the content it serves, per the [DICOMweb WADO-RS standard](https://dicom.nema.org/medical/dicom/current/output/html/part18.html).
 
-At a SMART WADO-RS Endpoint advertised at study level, the DICOMweb Server SHALL also support full-study retrieval covering all released series and instances, with `Accept: multipart/related; type=application/dicom; transfer-syntax=*`. Accepting `transfer-syntax=*` lets the DICOMweb Server return stored files without re-encoding, so even a static file server behind an authorizing proxy can participate. Operation support does not override the token or access restrictions below.
+At a SMART WADO-RS Endpoint advertised at study level, the DICOMweb Server SHALL also support full-study retrieval covering all released series and instances. As-stored retrieval (`transfer-syntax=*`) lets servers avoid re-encoding when the client accepts stored encodings, subject to the transfer-syntax capabilities below. Operation support does not override the token or access restrictions below.
 
 The response returns the requested DICOM instances as a multipart body:
 
 ```
 HTTP/1.1 200 OK
-Content-Type: multipart/related; type=application/dicom; boundary=...
+Content-Type: multipart/related; type="application/dicom"; boundary=...
 
-[DICOM instances, one part each]
+[DICOM instances, one part each, declaring Content-Type with transfer-syntax]
 ```
+
+**Transfer-syntax negotiation.** The DICOMweb Server selects the best supported transfer syntax independently for each instance according to the client's `Accept` preferences ([DICOM PS3.18 §8.7.8](https://dicom.nema.org/medical/dicom/current/output/chtml/part18/sect_8.7.8.html)):
+
+* **As stored (`transfer-syntax=*`):** The DICOMweb Server SHALL support `transfer-syntax=*`, returning each instance as stored without adding new lossy compression. For instances stored in a private transfer syntax, the server SHOULD NOT return the private syntax unless explicitly listed in `Accept` and SHOULD return a standard DICOM transfer syntax instead.
+* **Uncompressed baseline:** The DICOMweb Server SHALL support Explicit VR Little Endian (`1.2.840.10008.1.2.1`) for every instance, except when pixel data is available only in a lossy DICOM-standard transfer syntax or is too large to encode in Explicit VR Little Endian; in those cases, the server SHALL be able to return the instance in a DICOM-standard transfer syntax.
+* **Lossless compression:** The DICOMweb Server SHOULD support JPEG 2000 Lossless (`1.2.840.10008.1.2.4.90`), JPEG-LS Lossless (`1.2.840.10008.1.2.4.80`), and JPEG Lossless SV1 (`1.2.840.10008.1.2.4.70`).
+* **Lossy compression:** The DICOMweb Server MAY offer lossy transfer syntaxes. It SHALL apply new lossy compression only when a lossy transfer syntax is explicitly listed in `Accept` and selected by client preference, and SHALL follow DICOM lossy-derivation rules ([PS3.3 §C.7.6.1.1.5](https://dicom.nema.org/medical/dicom/current/output/chtml/part03/sect_C.7.6.1.1.5.html)): setting `Lossy Image Compression (0028,2110)` to `01`, recording `Lossy Image Compression Ratio (0028,2112)` and `Lossy Image Compression Method (0028,2114)`, marking `Image Type` as `DERIVED`, and assigning a new `SOP Instance UID` (which will differ from `ImagingStudy.series.instance.uid`).
+* **Response headers and `406 Not Acceptable`:** The DICOMweb Server SHALL declare each part's actual transfer syntax in that part's `Content-Type` header (`transfer-syntax=...`). When unable to provide an instance in any syntax accepted by the client, the server SHALL return `406 Not Acceptable`. When only some instances in a multi-instance request can be provided in an accepted syntax, the server MAY return `406 Not Acceptable`; structured partial-negotiation behavior is being coordinated with DICOM WG-27 alongside delayed and partial responses.
 
 **Additional retrieval operations.** Further WADO-RS capabilities enable richer client behavior (progressive loading, thumbnails, viewing without a full download). DICOMweb Servers SHOULD support:
 
 * **Frame-level** retrieval — `.../instances/{uid}/frames/{n}`
 * **Rendered** images — `.../rendered` at study, series, or instance level
 * **Metadata** — `GET /studies/{uid}/metadata` (and at series/instance level)
-* **Transfer-syntax negotiation** — re-encoding payloads to match the `Accept` header
 
 **Retrieval authorization.** The DICOMweb Server SHALL perform the token and access checks in [Authorization](#authorization) on every request and enforce all applicable restrictions. These checks apply to every supported retrieval, including full studies, series, instances, frames, metadata, and rendered images, whether or not the client previously searched for the study.
 
