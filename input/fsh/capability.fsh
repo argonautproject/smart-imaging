@@ -75,7 +75,7 @@ describe its released inventory completely.
 * rest[0].resource[0].searchParam[0].name = "patient"
 * rest[0].resource[0].searchParam[0].definition = "http://hl7.org/fhir/SearchParameter/clinical-patient"
 * rest[0].resource[0].searchParam[0].type = #reference
-* rest[0].resource[0].searchParam[0].documentation = "The server SHALL support search by Patient logical ID using relative or absolute Patient references under the FHIR reference-search rules, alone and in combination with `identifier`, and SHOULD support it in combination with `_lastUpdated`. See [Finding studies](specification.html#patient-references)."
+* rest[0].resource[0].searchParam[0].documentation = "The server SHALL support search by Patient logical ID using relative or absolute Patient references under the FHIR reference-search rules (within the endpoint's `patient_reference_base`), alone and in combination with `identifier`, and SHOULD support it in combination with `_lastUpdated`. Externally anchored servers require the absolute anchor Patient URL. Clients and servers SHALL NOT equate logical IDs across different FHIR base URLs. See [Patient references](specification.html#patient-references)."
 * rest[0].resource[0].searchParam[1].name = "identifier"
 * rest[0].resource[0].searchParam[1].definition = "http://hl7.org/fhir/SearchParameter/clinical-identifier"
 * rest[0].resource[0].searchParam[1].type = #token

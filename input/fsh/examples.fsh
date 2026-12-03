@@ -329,3 +329,32 @@ Description: "The source study has two series, but the current authorization rel
 * series.modality = $DCM#CT
 * series.instance.uid = "1.2.840.99999999.20261203.10.1.1"
 * series.instance.sopClass = urn:ietf:rfc:3986#urn:oid:1.2.840.10008.5.1.4.1.1.2
+
+// ---------- Independent Imaging FHIR Server Patient namespace ----------
+
+Instance: patient-independent-example
+InstanceOf: Patient
+Usage: #example
+Title: "Example Patient on an independent Imaging FHIR Server"
+Description: "A Patient resource hosted by an independent Imaging FHIR Server with its own logical ID (`patient-independent-example`), distinct from the Clinical FHIR Server's Patient logical ID. Cross-endpoint correlation uses the shared MRN business identifier (`http://hospital.example.org/mrn|MRN-12345`), not logical ID equality."
+* identifier[0].system = "http://hospital.example.org/mrn"
+* identifier[0].value = "MRN-12345"
+* name[0].family = "Example"
+* name[0].given[0] = "Pat"
+
+Instance: imaging-study-independent-patient
+InstanceOf: SmartImagingStudy
+Usage: #example
+Title: "ImagingStudy on an independent Imaging FHIR Server"
+Description: "An ImagingStudy served by an independent Imaging FHIR Server that manages its own Patient resources (`patient_reference_base` omitted, defaulting to the imaging FHIR base). Its `subject` references the server's own Patient resource (`Patient/patient-independent-example`), linked to the Clinical FHIR Server's Patient via shared MRN rather than logical ID."
+* contained[0] = wado-endpoint-contained
+* identifier[dicomUid].system = "urn:dicom:uid"
+* identifier[dicomUid].value = "urn:oid:1.2.840.99999999.20261210.22"
+* status = #available
+* subject = Reference(patient-independent-example)
+* modality = $DCM#MR "Magnetic Resonance"
+* endpoint[wadoRs].reference = "#e"
+* series.uid = "1.2.840.99999999.20261210.22.1"
+* series.modality = $DCM#MR
+* series.instance.uid = "1.2.840.99999999.20261210.22.1.1"
+* series.instance.sopClass = urn:ietf:rfc:3986#urn:oid:1.2.840.10008.5.1.4.1.1.4

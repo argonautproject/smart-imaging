@@ -48,4 +48,32 @@ A clinical record can identify a study by Study Instance UID without recording i
 
 When the Patient is managed by the Clinical FHIR Server, the Imaging FHIR Server can fetch that Patient and obtain its MRN to map to PACS records. See [Authorization](specification.html#authorization).
 
+<a id="deployment-topologies-and-cross-endpoint-linkage"></a>
+
+### Deployment topologies and cross-endpoint linkage
+
+FHIR logical IDs are server-local. Equal trailing IDs (such as `Patient/123`) on two different FHIR base URLs do not mean the resources represent the same patient. Three topologies cover how `ImagingStudy.subject` relates to `Patient` resources:
+
+| Topology | `patient_reference_base` | `ImagingStudy.subject.reference` | How the Client finds the imaging `Patient` |
+|---|---|---|---|
+| **Combined endpoint** | Omitted (same FHIR base) | `Patient/123` (relative or absolute) | Standard SMART `patient` context (`123`) |
+| **Externally anchored Imaging FHIR Server** | Clinical FHIR base URL | `https://clinical.example.org/fhir/Patient/123` (absolute) | Standard SMART `patient` context (`123`) combined with `patient_reference_base` |
+| **Independent Imaging FHIR Server** | Omitted (imaging FHIR base) | `Patient/987` (relative or absolute to imaging base) | Endpoint-specific AS context (`authorization_details` / `fhirContext` identifiers) or `Patient?identifier={system}\|{value}` lookup using a shared business identifier (e.g., MRN) |
+
+Organizations with multiple imaging systems (for example, separate radiology and cardiology PACS/RIS endpoints) can list multiple `smart-imaging-access` entries in `associated_endpoints[]`, each declaring its own `patient_reference_base`. Cross-organization record location and patient matching remain out of scope for discovery.
+
+#### Cross-endpoint business identifiers and DICOM-to-FHIR mapping
+
+Across separate FHIR endpoints, correlate resources by shared FHIR business `Identifier`s (`system` + `value`, or an agreed issuer mapping)—not server-local logical IDs:
+
+| Entity | DICOM attribute | FHIR R4 representation | Cross-endpoint matching notes |
+|---|---|---|---|
+| **Patient** | Patient ID `(0010,0020)` + Issuer `(0010,0021)` / `(0010,0024)` | `Patient.identifier` (`system` + `value`) | Match `system` + `value` via `Patient?identifier=...` (map DICOM issuer to agreed FHIR URI; never equate logical IDs) |
+| **Imaging study** | Study Instance UID `(0020,000D)` | `ImagingStudy.identifier` (`system = urn:dicom:uid`, `value = urn:oid:{uid}`) | Globally unique UID; query with `ImagingStudy?patient=...&identifier=urn:oid:{uid}` |
+| **Series & instance** | Series Instance UID `(0020,000E)`, SOP Instance UID `(0008,0018)` | `ImagingStudy.series.uid`, `series.instance.uid` | Raw DICOM UID strings without `urn:oid:` prefix |
+| **Imaging order** | Accession Number `(0008,0050)` + Issuer `(0008,0051)` | `ServiceRequest.identifier` (and `ImagingStudy.basedOn` / study accession identifier) | Match assigning `system` + `value` when known; local issuer text is not automatically a globally unique URI |
+| **Clinician** | Referring / Performing Physician ID sequences | `Practitioner.identifier` (`system` + `value`) | Match shared clinician identifier (e.g., NPI); a SMART `fhirUser` reference is a server-local URL, not a cross-endpoint identifier, and DICOM clinical roles do not establish the authenticated SMART user |
+
+Shared identifiers enable correlation only among endpoints the client is already authorized to access; an identifier match never substitutes for token validation or access policy.
+
 Representation of imaging reports in FHIR is covered by jurisdiction-specific implementation guides, such as [US Core](https://www.hl7.org/fhir/us/core/). The model above reflects the direction of early consensus.

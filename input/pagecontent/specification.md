@@ -37,7 +37,13 @@ A Clinical FHIR Server supporting in-band discovery SHALL advertise imaging supp
 
 Grant types, token-endpoint authentication metadata, and `scopes_supported` appear at the top level and describe the advertised Authorization Server.
 
-**Example.** A Clinical FHIR Server at `https://clinical.example.org/fhir` whose associated imaging endpoint is hosted separately at `https://imaging.example.org/fhir` would serve this at `https://clinical.example.org/fhir/.well-known/smart-configuration`:
+**Patient reference namespace (`patient_reference_base`).** Each FHIR endpoint has a `patient_reference_base` indicating the FHIR base URL that owns the `Patient` resources referenced by its `ImagingStudy.subject` values. When `patient_reference_base` is omitted, it defaults to the endpoint's own FHIR base URL (meaning the endpoint serves its own `Patient` namespace).
+
+An Imaging FHIR Server that anchors `ImagingStudy.subject` to an external Clinical FHIR Server's `Patient` resources (an *externally anchored* server) SHALL advertise `patient_reference_base` as that external server's absolute FHIR base URL in its own `.well-known/smart-configuration`, and any `associated_endpoints[]` entry naming it SHALL carry the matching `patient_reference_base`.
+
+An `associated_endpoints[]` array MAY list more than one `smart-imaging-access` endpoint (for example, multiple archives or RIS/PACS services within an organization—externally anchored, independent, or mixed). Each entry declares its own `patient_reference_base` (defaulting to its own `url`).
+
+**Example.** A Clinical FHIR Server at `https://clinical.example.org/fhir` whose associated imaging endpoint is externally anchored at `https://imaging.example.org/fhir` serves this at `https://clinical.example.org/fhir/.well-known/smart-configuration`:
 
 ```js
 {
@@ -48,13 +54,14 @@ Grant types, token-endpoint authentication metadata, and `scopes_supported` appe
   "associated_endpoints": [
     {
       "url": "https://imaging.example.org/fhir",
-      "capabilities": ["smart-imaging-access"]
+      "capabilities": ["smart-imaging-access"],
+      "patient_reference_base": "https://clinical.example.org/fhir"
     }
   ]
 }
 ```
 
-The client discovers the imaging endpoint and `authorization_code` support, then requests authorization from the advertised Authorization Server.
+Omitting `patient_reference_base` from the `associated_endpoints` entry signals that `https://imaging.example.org/fhir` manages its own independent `Patient` namespace rather than anchoring to `https://clinical.example.org/fhir`. The client discovers the imaging endpoint, its `patient_reference_base`, and `authorization_code` support, then requests authorization from the advertised Authorization Server.
 
 ### Authorization
 
@@ -185,7 +192,10 @@ Other trust arrangements (for example, signed tokens the Imaging Server can veri
    * **System-level (`system/`) scopes:** the server SHALL establish the client identity from validated token information and enforce that client's pre-authorized access, narrowed by the granted scopes, for the requested patient and studies.
    * **User-level (`user/`) scopes:** the server SHALL establish the authorizing user's permissions from validated token information or its trusted authorization arrangement and enforce them, narrowed by the granted scopes, for the requested patient and studies.
 
-Patient-context matching compares patient identity, not raw query-string spelling. The token's patient context is interpreted in its established FHIR context; search references follow the [Patient reference rules below](#patient-references).
+Patient-context matching compares patient identity within the endpoint's `patient_reference_base`, not raw query-string spelling or trailing logical IDs across different FHIR bases. Clients and servers SHALL NOT equate FHIR logical IDs across different FHIR base URLs.
+
+* **Combined endpoint** (same FHIR base) or **single-anchor split deployment** (Imaging FHIR Server advertises `patient_reference_base` equal to the Clinical FHIR Server base): the standard SMART `patient` launch context identifies the patient at that base URL; no separate per-endpoint context is required.
+* **Independent Imaging FHIR Server** (its own `Patient` namespace, where `patient_reference_base` defaults to the imaging FHIR base): clinical `Patient/123` and imaging `Patient/987` are separate namespaces. The Authorization Server MAY convey endpoint-specific patient bindings (for example, via SMART 2.2 [`authorization_details`](https://hl7.org/fhir/smart-app-launch/STU2.2/app-launch.html#experimental-authorization-details-for-multiple-servers-exp) or `fhirContext` carrying shared business identifiers). When the grant does not supply the imaging endpoint's `Patient` reference directly, the client locates it at the independent Imaging FHIR Server using a shared business identifier (`Patient?identifier={system}|{value}`), subject to that server's authorization. Search references follow the [Patient reference rules below](#patient-references).
 
 Missing patient context SHALL NOT be treated as authorization for system-level access. An Imaging Server not supporting the Backend Services mode SHALL NOT grant imaging access on the basis of system scopes. An Imaging Server SHALL NOT serve data when it cannot establish the applicable permissions. For tokens carrying more than one scope, each grant retains its own context and restrictions; permissions SHALL NOT be broadened by combining the context of one grant with another grant's scope.
 
@@ -203,16 +213,22 @@ The client can search `ImagingStudy` by patient on the Imaging FHIR Server to ob
 
 <a id="patient-references"></a>
 
-The Patient referenced by `ImagingStudy.subject` can be managed by the Imaging FHIR Server or externally. The client can obtain the applicable Patient logical ID and reference namespace through authorization or out of band, such as from a prior exchange or a patient-matching workflow.
+**Patient references across topologies.** Clients and servers SHALL NOT equate FHIR logical IDs or copy relative references across different FHIR base URLs. The `Patient` referenced by `ImagingStudy.subject` and supplied in `patient=` searches follows the Imaging FHIR Server's `patient_reference_base`:
 
-At `https://imaging.example.org/fhir`, `patient=123` and `patient=Patient/123` identify the local Patient `https://imaging.example.org/fhir/Patient/123`. For an externally managed Patient, the client uses its absolute reference. Relative and absolute references match when they resolve to the same URL; equal trailing logical IDs at different FHIR base URLs do not by themselves identify the same Patient resource.
+* **Combined endpoint** (`Patient` and `ImagingStudy` share one FHIR base): relative (`Patient/123` or `patient=123`) and absolute (`https://ehr.example.org/fhir/Patient/123`) references resolve to the same URL.
+* **Externally anchored Imaging FHIR Server** (`patient_reference_base` names the Clinical FHIR Server): `ImagingStudy.subject.reference` SHALL be the absolute anchor `Patient` URL (for example, `https://clinical.example.org/fhir/Patient/123`), and clients SHALL search using that absolute URL.
+* **Independent Imaging FHIR Server** (manages its own `Patient` resources, default `patient_reference_base`): `ImagingStudy.subject.reference` resolves against the Imaging FHIR Server's own `Patient` namespace (relative or absolute). Clients obtain the imaging `Patient` reference from Authorization Server per-endpoint context (`authorization_details` or `fhirContext` identifiers) or by searching `Patient?identifier={system}|{value}` at the Imaging FHIR Server using a shared business identifier (such as an MRN from the Clinical `Patient`), then search `ImagingStudy` with that imaging `Patient` reference.
 
-For the split clinical/imaging deployment in the discovery example, the launch context `patient: "123"` identifies `https://clinical.example.org/fhir/Patient/123`. The client searches the separate Imaging FHIR Server using that absolute reference and asks it to include referenced Endpoints:
+Where a deployment advertises multiple `smart-imaging-access` endpoints and a client does not know out of band which endpoint holds a patient's studies, the client queries each authorized endpoint using that endpoint's `Patient` reference namespace.
+
+For the externally anchored split deployment in the discovery example (`patient_reference_base: "https://clinical.example.org/fhir"`), the launch context `patient: "123"` identifies `https://clinical.example.org/fhir/Patient/123`. The client searches the Imaging FHIR Server using that absolute reference and asks it to include referenced Endpoints:
 
 ```
 GET https://imaging.example.org/fhir/ImagingStudy?patient=https%3A%2F%2Fclinical.example.org%2Ffhir%2FPatient%2F123&_include=ImagingStudy:endpoint
 Authorization: Bearer access-token-value-unguessable
 ```
+
+**Cross-endpoint resource linkage.** When correlating resources across different FHIR endpoints (`Patient`, `ImagingStudy`, `Practitioner`, `ServiceRequest`), clients and servers SHALL use shared FHIR business `Identifier` values (`system` and `value`, or an explicitly agreed mapping) or an explicitly anchored absolute reference—never by equating logical IDs across bases or treating a `fhirUser` reference as a cross-endpoint key. When SMART `fhirContext` supplies resource identifiers usable at another authorized endpoint, clients SHOULD use those identifiers for correlation. A shared identifier does not grant authorization; each endpoint enforces its own token and access checks. See [Imaging Identifiers](identifiers.html#deployment-topologies-and-cross-endpoint-linkage) for topology diagrams and DICOM-to-FHIR identifier mappings.
 
 An Endpoint may be a response-local Bundle entry, a separately addressable resource included in the Bundle, or a contained resource within an `ImagingStudy`. Clients SHALL support all three forms and resolve references using the [FHIR Bundle reference-resolution rules](https://hl7.org/fhir/R4/bundle.html#references), including UUID URNs and REST references to Bundle entries.
 
@@ -246,7 +262,7 @@ The Imaging FHIR Server SHALL support `_include=ImagingStudy:endpoint` so that r
 
 **Access control.** The Imaging FHIR Server SHALL enforce the checks in [Authorization](#authorization) on every search. For requests authorized by `patient/` scopes, the server SHALL return `403 Forbidden` if a supplied `patient` reference identifies a different patient from the grant's patient context. For requests authorized by `system/` scopes, the server SHALL return `403 Forbidden` if the requested patient is outside the client's authorized access. The server SHALL omit studies and included Endpoints the client is not permitted to access. These rules apply to all supported search combinations.
 
-**Study representation and inventory.** The Imaging FHIR Server returns a searchset Bundle of `ImagingStudy` resources conforming to the [SMART ImagingStudy](StructureDefinition-smart-imaging-study.html) profile. Every study carries its **DICOM Study Instance UID** (an identifier with system `urn:dicom:uid` and a `urn:oid:...` value), its **status**, **patient**, and **modality**.
+**Study representation and inventory.** The Imaging FHIR Server returns a searchset Bundle of `ImagingStudy` resources conforming to the [SMART ImagingStudy](StructureDefinition-smart-imaging-study.html) profile. Every study carries its **DICOM Study Instance UID** (an identifier with system `urn:dicom:uid` and a `urn:oid:...` value), its **status**, **patient** (following the `patient_reference_base` rules in [Patient references](#patient-references)), and **modality**.
 
 See the non-normative [Study UID assumption](identifiers.html#study-uid-assumption) for the expected study/patient association across the Imaging FHIR and DICOMweb Servers.
 
@@ -272,6 +288,7 @@ Worked examples:
 | [Mixed endpoint types and a series override](ImagingStudy-imaging-study-mixed-endpoints.html) | WADO-RS inheritance, a direct series override, and non-WADO-RS Endpoints |
 | [Series in separate archives](ImagingStudy-imaging-study-series-endpoint.html) | Two direct series Endpoints and no study-wide endpoint |
 | [Authorized subset](ImagingStudy-imaging-study-authorized-subset.html) | A study whose current authorization releases a subset of its series |
+| [Independent-namespace Patient](ImagingStudy-imaging-study-independent-patient.html) | A study on an independent Imaging FHIR Server referencing its own `Patient` resource (linked by shared MRN, not logical ID) |
 | [Registered study metadata](ImagingStudy-imaging-study-metadata-only.html) | No associated instances or retrieval Endpoints |
 | [Available but unretrievable study](ImagingStudy-imaging-study-available-not-retrievable.html) | Known instances without WADO-RS access |
 | [Search response Bundle](Bundle-imaging-search-response.html) | Study matches with included Endpoints |
