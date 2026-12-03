@@ -248,13 +248,20 @@ If the Imaging FHIR Server returns `503 Service Unavailable` with `Retry-After`,
 
 Imaging FHIR Servers that track FHIR resource lifecycle state SHOULD retain erroneous or reassigned studies with `status = entered-in-error` (without retrieval Endpoints) rather than silently removing them. Policy-excluded studies are omitted rather than marked `entered-in-error`.
 
+**Study identifiers and accession numbers.** Every `ImagingStudy` carries its DICOM Study Instance UID in `identifier[dicomUid]` (`system = urn:dicom:uid`, `value = urn:oid:...`). When an accession number is known for a study (including from DICOM Accession Number `(0008,0050)`), the Imaging FHIR Server SHALL populate `ImagingStudy.identifier[accession]` with `type = http://terminology.hl7.org/CodeSystem/v2-0203#ACSN`, `value`, and `system` when known (for example, mapped from DICOM Issuer of Accession Number `(0008,0051)`). A study MAY carry multiple accession identifiers, and one accession number MAY appear on multiple studies. Open slicing permits additional `type.coding` entries (such as `DCM#121022`) and additional identifier slices.
+
 **Supported searches.** The Imaging FHIR Server SHALL support searching `ImagingStudy` by Patient logical ID using relative or absolute Patient references under the [FHIR reference-search rules](https://hl7.org/fhir/R4/search.html#reference) for `patient` alone and in combination with `identifier`, and SHOULD support searching by `patient` in combination with `_lastUpdated`. The table uses the local shorthand `patient=123`.
 
 | Query | Support | Use case |
 |---|---|---|
 | `patient=123` | SHALL | List the patient's studies accessible under this authorization |
-| `patient=123&identifier=urn:oid:1.2.3` | SHALL | Look up one study by DICOM Study Instance UID |
+| `patient=123&identifier=urn:dicom:uid\|urn:oid:1.2.3` (or `identifier=urn:oid:1.2.3`) | SHALL | Look up a study by DICOM Study Instance UID |
+| `patient=123&identifier={system}\|{value}` (or `identifier={value}`) | SHALL | Look up studies for the patient by Accession Number, with or without assigning system |
 | `patient=123&_lastUpdated=gt2023-04-17T04:00:00Z` | SHOULD | Filter studies by their FHIR `ImagingStudy` resource update timestamp (`meta.lastUpdated`) |
+
+For `patient` with `identifier`, the Imaging FHIR Server SHALL support matching both DICOM Study Instance UIDs and accession numbers, accepting both `{system}|{value}` and value-only `{value}` token forms; servers MAY also match other study identifiers. Because every search is scoped to a single authorized patient, value-only accession queries remain bounded even when clinical reports or DICOM headers omit an agreed URI `system`, and one accession MAY match multiple studies.
+
+*Informative note (FHIR R4/R5/R6 and IHE MADO):* Carrying accession numbers directly in `ImagingStudy.identifier[accession]` enables standard FHIR R4 `ImagingStudy?patient=...&identifier=...` search without requiring chained `basedOn:ServiceRequest.identifier` support. Servers MAY also populate `basedOn` (including IHE MADO's `MadoReferencedAccessionNumberIdentifier`) or dual-code `identifier[accession].type` with `DCM#121022`, without being required to duplicate accession data. See [FHIR R5](https://hl7.org/fhir/R5/imagingstudy.html#notes) and [FHIR R6 draft](https://build.fhir.org/imagingstudy.html#accession-number) for cross-version accession guidance.
 
 An Imaging FHIR Server that supports `patient` with `_lastUpdated` SHALL document its timestamp-update behavior in its developer documentation (for example, what events update `meta.lastUpdated` and whether it reflects underlying archive changes).
 
@@ -292,6 +299,7 @@ Worked examples:
 | [Registered study metadata](ImagingStudy-imaging-study-metadata-only.html) | No associated instances or retrieval Endpoints |
 | [Available but unretrievable study](ImagingStudy-imaging-study-available-not-retrievable.html) | Known instances without WADO-RS access |
 | [Search response Bundle](Bundle-imaging-search-response.html) | Study matches with included Endpoints |
+| [Accession search response](Bundle-imaging-accession-search-response.html) | Multiple studies matching one Accession Number for a patient |
 | [Incomplete search response](Bundle-imaging-search-incomplete-response.html) | Available study matches with an `OperationOutcome` reporting incomplete results |
 
 **Delayed and incomplete search results.** Some Imaging FHIR Servers front systems that answer slowly — for example, a proxy that issues a DICOM C-FIND to a PACS on first request, or an aggregator querying multiple backing sources.
