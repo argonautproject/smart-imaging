@@ -222,19 +222,25 @@ For a response-local Endpoint with a `urn:uuid:...` fullUrl, the UUID identifies
 
 The released series and instance UIDs and SOP Classes let the client select objects and check retrieval completeness without first downloading a whole study. See [Retrieving images](#retrieving-images) for choosing a study- or series-level WADO-RS Endpoint and constructing request paths.
 
-If the Imaging FHIR Server returns `503 Service Unavailable` with `Retry-After`, the client SHOULD wait the indicated number of seconds and repeat the identical request.
+If the Imaging FHIR Server returns `503 Service Unavailable` with `Retry-After`, the client SHOULD wait the indicated number of seconds and repeat the identical request. A search Bundle may also include an `OperationOutcome` entry (`Bundle.entry.search.mode = outcome` with `OperationOutcome.issue.code = incomplete`) when a backing source is slow or unavailable, indicating that the returned set of study matches may be incomplete.
 
 <a id="finding-studies-imaging-fhir-server"></a>
 
 #### Imaging FHIR Server: study search
 
-**Supported searches.** The Imaging FHIR Server SHALL support searching `ImagingStudy` by Patient logical ID using relative or absolute Patient references under the [FHIR reference-search rules](https://hl7.org/fhir/R4/search.html#reference), for each of the following search parameter combinations. The table uses the local shorthand `patient=123`.
+**Resource freshness and lifecycle.** `ImagingStudy.meta.lastUpdated` indicates the last time the FHIR `ImagingStudy` resource changed, which may not reflect the last time that underlying PACS or imaging data changed or was confirmed.
 
-| Query | Use case |
-|---|---|
-| `patient=123` | List the patient's studies accessible under this authorization |
-| `patient=123&_lastUpdated=gt2023-04-17T04:00:00Z` | Incremental sync: only studies updated since the app last checked |
-| `patient=123&identifier=urn:oid:1.2.3` | Look up one study by DICOM Study Instance UID |
+Imaging FHIR Servers that track FHIR resource lifecycle state SHOULD retain erroneous or reassigned studies with `status = entered-in-error` (without retrieval Endpoints) rather than silently removing them. Policy-excluded studies are omitted rather than marked `entered-in-error`.
+
+**Supported searches.** The Imaging FHIR Server SHALL support searching `ImagingStudy` by Patient logical ID using relative or absolute Patient references under the [FHIR reference-search rules](https://hl7.org/fhir/R4/search.html#reference) for `patient` alone and in combination with `identifier`, and SHOULD support searching by `patient` in combination with `_lastUpdated`. The table uses the local shorthand `patient=123`.
+
+| Query | Support | Use case |
+|---|---|---|
+| `patient=123` | SHALL | List the patient's studies accessible under this authorization |
+| `patient=123&identifier=urn:oid:1.2.3` | SHALL | Look up one study by DICOM Study Instance UID |
+| `patient=123&_lastUpdated=gt2023-04-17T04:00:00Z` | SHOULD | Filter studies by their FHIR `ImagingStudy` resource update timestamp (`meta.lastUpdated`) |
+
+An Imaging FHIR Server that supports `patient` with `_lastUpdated` SHALL document its timestamp-update behavior in its developer documentation (for example, what events update `meta.lastUpdated` and whether it reflects underlying archive changes).
 
 The Imaging FHIR Server SHALL support `_include=ImagingStudy:endpoint` so that referenced Endpoints are returned in the search Bundle. This existing search parameter covers both `ImagingStudy.endpoint` and `ImagingStudy.series.endpoint`; no separate series-endpoint include is needed. See the [server CapabilityStatement](CapabilityStatement-smart-imaging-server.html) for the machine-readable requirements.
 
@@ -269,8 +275,11 @@ Worked examples:
 | [Registered study metadata](ImagingStudy-imaging-study-metadata-only.html) | No associated instances or retrieval Endpoints |
 | [Available but unretrievable study](ImagingStudy-imaging-study-available-not-retrievable.html) | Known instances without WADO-RS access |
 | [Search response Bundle](Bundle-imaging-search-response.html) | Study matches with included Endpoints |
+| [Incomplete search response](Bundle-imaging-search-incomplete-response.html) | Available study matches with an `OperationOutcome` reporting incomplete results |
 
-**Delayed search results: 503 and Retry-After.** Some Imaging FHIR Servers front systems that answer slowly — for example, a proxy that issues a DICOM C-FIND to a PACS on first request. Rather than holding the connection open, the Imaging FHIR Server MAY respond:
+**Delayed and incomplete search results.** Some Imaging FHIR Servers front systems that answer slowly — for example, a proxy that issues a DICOM C-FIND to a PACS on first request, or an aggregator querying multiple backing sources.
+
+Rather than holding the connection open, the Imaging FHIR Server MAY respond:
 
 ```
 HTTP/1.1 503 Service Unavailable
@@ -278,6 +287,10 @@ Retry-After: 30
 ```
 
 Once results are ready, the Imaging FHIR Server responds normally with the Bundle.
+
+When another backing source is slow or unavailable, the Imaging FHIR Server MAY instead return available study matches together with an `OperationOutcome` entry (`Bundle.entry.search.mode = outcome` and `OperationOutcome.issue.code = incomplete`) reporting that the set of study matches is incomplete. Returning an incomplete set of study matches does not relax the per-study inventory requirement: each returned `ImagingStudy` SHALL still describe its released series and instances completely.
+
+Future versions of this guide will look to adopt asynchronous response behavior for long-running searches; implementers may wish to explore the [FHIR Asynchronous Interaction Request Pattern](https://hl7.org/fhir/async.html).
 
 *Scaling (non-normative).* Forwarding every search to the PACS can overload it. Caching study metadata can reduce that load. Cache invalidation can use time-based rules or change feeds from the PACS or RIS. The 503/Retry-After pattern complements caching: the first request warms the cache; retries hit it. Cache underlying study metadata separately from request-specific authorization decisions. For each response, apply the current authorization and assemble Endpoint entries and references for the requesting client.
 

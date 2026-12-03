@@ -20,7 +20,7 @@ types are also permitted. Endpoint coverage for released series is specified in
 * identifier[dicomUid].system = "urn:dicom:uid" (exactly)
 * identifier[dicomUid].value 1..1
 * status MS
-* status ^comment = "The available status indicates that associated instances exist, not that they are accessible through WADO-RS. Study metadata may be returned without retrieval endpoints, subject to access policy."
+* status ^comment = "The available status indicates that associated instances exist, not that they are accessible through WADO-RS. Study metadata may be returned without retrieval endpoints, subject to access policy. Servers tracking FHIR lifecycle state SHOULD retain erroneous or reassigned studies with status = entered-in-error without retrieval endpoints; policy-excluded studies are omitted rather than marked entered-in-error."
 * subject only Reference(Patient)
 * subject MS
 * subject ^short = "The patient this study belongs to"

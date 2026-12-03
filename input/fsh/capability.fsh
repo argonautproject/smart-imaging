@@ -5,7 +5,7 @@ Title: "SMART Imaging Access Server"
 Description: "Requirements for a SMART Imaging Access FHIR endpoint."
 * name = "SmartImagingAccessServer"
 * status = #draft
-* date = "2026-09-23"
+* date = "2026-12-03"
 * kind = #requirements
 * fhirVersion = #4.0.1
 * format = #json
@@ -39,33 +39,43 @@ See [Retrieving images](specification.html#retrieving-images).
 * rest[0].resource[0].documentation = """
 The server SHALL support searching ImagingStudy by Patient logical ID using relative
 or absolute Patient references under FHIR reference-search rules, alone and in
-combination with `_lastUpdated` or `identifier` (a DICOM Study Instance UID
-in `urn:oid:...` form). The server SHALL support `_include=ImagingStudy:endpoint`
-for referenced study- and series-level Endpoints in the search Bundle. Clients SHALL
-resolve Endpoints provided as response-local Bundle entries, separately addressable
-resources included in the Bundle, or contained resources, including UUID URN and
-REST references. The server MAY use response-local Endpoints with urn:uuid fullUrl
-values and SHALL include each response-local Endpoint on the same Bundle page as
-each referencing study, even without an _include request.
+combination with `identifier` (a DICOM Study Instance UID in `urn:oid:...` form),
+and SHOULD support searching by `patient` in combination with `_lastUpdated`.
+Servers supporting `patient` with `_lastUpdated` SHALL document their
+timestamp-update behavior in developer documentation.
 
-Study representation, released inventory, endpoint coverage, and status interpretation
-are specified in [Finding studies](specification.html#finding-studies).
+The server SHALL support `_include=ImagingStudy:endpoint` for referenced study- and
+series-level Endpoints in the search Bundle. Clients SHALL resolve Endpoints
+provided as response-local Bundle entries, separately addressable resources included
+in the Bundle, or contained resources, including UUID URN and REST references.
+The server MAY use response-local Endpoints with urn:uuid fullUrl values and SHALL
+include each response-local Endpoint on the same Bundle page as each referencing
+study, even without an _include request.
+
+Study representation, resource freshness, `entered-in-error` lifecycle guidance,
+released inventory, endpoint coverage, and status interpretation are specified in
+[Finding studies](specification.html#finding-studies).
 
 Searches SHALL enforce the access rules in [Finding studies](specification.html#finding-studies):
 patient-context mismatches and backend requests for unauthorized patients receive
-403 Forbidden. Results and included Endpoints SHALL exclude unauthorized studies.
+403 Forbidden. Results and included Endpoints SHALL exclude unauthorized studies
+(policy-excluded studies are omitted rather than marked `entered-in-error`).
 Neither authorization mode requires population-wide search.
 
 If results are not yet available (for example, the server is querying an
 underlying PACS), the server MAY respond `503` with a `Retry-After` header;
-the app retries after the indicated number of seconds.
+the client retries after the indicated number of seconds. When another backing
+source is slow or unavailable, the server MAY instead return available study matches
+with an OperationOutcome entry (`Bundle.entry.search.mode = outcome`,
+`OperationOutcome.issue.code = incomplete`); each returned ImagingStudy SHALL still
+describe its released inventory completely.
 """
 * rest[0].resource[0].interaction[0].code = #search-type
 * rest[0].resource[0].searchInclude[0] = "ImagingStudy:endpoint"
 * rest[0].resource[0].searchParam[0].name = "patient"
 * rest[0].resource[0].searchParam[0].definition = "http://hl7.org/fhir/SearchParameter/clinical-patient"
 * rest[0].resource[0].searchParam[0].type = #reference
-* rest[0].resource[0].searchParam[0].documentation = "The server SHALL support search by Patient logical ID using relative or absolute Patient references under the FHIR reference-search rules, alone and in combination with `_lastUpdated` or `identifier`. See [Finding studies](specification.html#patient-references)."
+* rest[0].resource[0].searchParam[0].documentation = "The server SHALL support search by Patient logical ID using relative or absolute Patient references under the FHIR reference-search rules, alone and in combination with `identifier`, and SHOULD support it in combination with `_lastUpdated`. See [Finding studies](specification.html#patient-references)."
 * rest[0].resource[0].searchParam[1].name = "identifier"
 * rest[0].resource[0].searchParam[1].definition = "http://hl7.org/fhir/SearchParameter/clinical-identifier"
 * rest[0].resource[0].searchParam[1].type = #token
@@ -73,4 +83,4 @@ the app retries after the indicated number of seconds.
 * rest[0].resource[0].searchParam[2].name = "_lastUpdated"
 * rest[0].resource[0].searchParam[2].definition = "http://hl7.org/fhir/SearchParameter/Resource-lastUpdated"
 * rest[0].resource[0].searchParam[2].type = #date
-* rest[0].resource[0].searchParam[2].documentation = "Used with `patient` to fetch only studies updated after a given time, e.g. `_lastUpdated=gt2023-04-17T04:00:00Z`."
+* rest[0].resource[0].searchParam[2].documentation = "SHOULD be supported with `patient` to filter studies by `ImagingStudy.meta.lastUpdated`, e.g. `_lastUpdated=gt2023-04-17T04:00:00Z`. `meta.lastUpdated` indicates when the FHIR resource last changed, which may not reflect when underlying PACS or imaging data changed or was confirmed. Supporting servers SHALL document timestamp-update behavior in developer documentation."
