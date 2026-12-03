@@ -244,7 +244,7 @@ The Imaging FHIR Server SHALL support `_include=ImagingStudy:endpoint` so that r
 
 See the non-normative [Study UID assumption](identifiers.html#study-uid-assumption) for the expected study/patient association across the Imaging FHIR and DICOMweb Servers.
 
-The Imaging FHIR Server SHALL populate every released series and instance, including `series.uid`, `series.instance.uid`, and `series.instance.sopClass`. Released content is content made available for DICOM retrieval under the current authorization; metadata alone does not establish release. The Imaging FHIR Server SHALL populate `series.number` and `series.instance.number` when their values are present in the source. These number elements remain `0..1` with Must Support; they can be absent when the source does not supply them.
+The Imaging FHIR Server MAY release an authorized subset of a study or series when access policy excludes other content. The Imaging FHIR Server SHALL populate every released series and instance, including `series.uid`, `series.instance.uid`, and `series.instance.sopClass`, and SHALL omit content outside the client's authorized access. Released content is content made available for DICOM retrieval under the current authorization; metadata alone does not establish release. The Imaging FHIR Server SHALL populate `series.number` and `series.instance.number` when their values are present in the source. These number elements remain `0..1` with Must Support; they can be absent when the source does not supply them.
 
 Additional descriptive details, such as start time, series and instance counts, and further per-series metadata, help Clients present a useful study list and should be included when available. The released UID hierarchy is compatible with [IHE MADO](https://profiles.ihe.net/RAD/MADO/). MADO's optional [`MadoKeyObjectDocumentTitle` extension](https://profiles.ihe.net/RAD/MADO/StructureDefinition-MadoKeyObjectDocumentTitle.html) conveys the title of a Key Object Selection document, allowing Clients to distinguish KOS purposes.
 
@@ -265,6 +265,7 @@ Worked examples:
 | [Response-local study-context Endpoint](Bundle-imaging-study-context-search-response.html) | A WADO-RS base URL resolved within the search Bundle |
 | [Mixed endpoint types and a series override](ImagingStudy-imaging-study-mixed-endpoints.html) | WADO-RS inheritance, a direct series override, and non-WADO-RS Endpoints |
 | [Series in separate archives](ImagingStudy-imaging-study-series-endpoint.html) | Two direct series Endpoints and no study-wide endpoint |
+| [Authorized subset](ImagingStudy-imaging-study-authorized-subset.html) | A study whose current authorization releases a subset of its series |
 | [Registered study metadata](ImagingStudy-imaging-study-metadata-only.html) | No associated instances or retrieval Endpoints |
 | [Available but unretrievable study](ImagingStudy-imaging-study-available-not-retrievable.html) | Known instances without WADO-RS access |
 | [Search response Bundle](Bundle-imaging-search-response.html) | Study matches with included Endpoints |
@@ -314,6 +315,8 @@ Accept: multipart/related; type=application/dicom; transfer-syntax=*
 Authorization: Bearer access-token-value-unguessable
 ```
 
+**Handling inventory mismatches.** Clients SHALL be robust to (i.e., SHALL NOT fail solely because of) a study- or series-level WADO-RS response that returns more or fewer series or instances than a previously fetched `ImagingStudy` indicated — for example, when the `ImagingStudy` is out of date or released content changed between search and retrieval.
+
 **Optional operations.** Clients SHOULD degrade gracefully when optional operations are unavailable, using series- or instance-level retrieval, or full-study retrieval where a study-level WADO-RS Endpoint is advertised.
 
 <a id="retrieving-images-dicomweb-server"></a>
@@ -342,10 +345,10 @@ Content-Type: multipart/related; type=application/dicom; boundary=...
 
 **Retrieval authorization.** The DICOMweb Server SHALL perform the token and access checks in [Authorization](#authorization) on every request and enforce all applicable restrictions. These checks apply to every supported retrieval, including full studies, series, instances, frames, metadata, and rendered images, whether or not the client previously searched for the study.
 
-The DICOMweb Server SHALL deny requests outside the authorized access without returning DICOM data. A full-study request SHALL NOT return a successful partial study when access restrictions exclude some of its contents; the DICOMweb Server SHALL deny that request.
+The DICOMweb Server SHALL NOT return DICOM data outside the authorized access. When access policy releases only an authorized subset of a study or series, the DICOMweb Server MAY return that released subset successfully on WADO-RS requests (including study- and series-level requests) without returning excluded content, or it MAY deny the request without returning DICOM data.
 
 **Expiry and revocation.** The DICOMweb Server SHALL check token validity when accepting each request. A response authorized before expiry MAY finish after expiry. New or retried requests SHALL be checked again.
 
-**Delayed retrieval.** If assembling authorized data takes time (for example, a C-MOVE from a PACS under the hood), the DICOMweb Server MAY respond `503` with a `Retry-After` header, exactly as in [Finding studies](#finding-studies).
+**Delayed retrieval.** If assembling released content takes time (for example, retrieving instances from a PACS via C-MOVE), the DICOMweb Server MAY respond `503 Service Unavailable` with a `Retry-After` header, as in [Finding studies](#finding-studies). This delay response applies to released content that is temporarily unavailable while being assembled, distinct from content excluded by access policy. Conventions for delayed and partial WADO-RS responses are being coordinated with DICOM WG-27.
 
 [Implementing Study-Level Authorization](authorization-patterns.html) describes ways to distribute these decisions and checks among cooperating systems.
