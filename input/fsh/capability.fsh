@@ -39,7 +39,8 @@ See [Retrieving images](specification.html#retrieving-images).
 * rest[0].resource[0].documentation = """
 The server SHALL support searching ImagingStudy by Patient logical ID using relative
 or absolute Patient references under FHIR reference-search rules, alone and in
-combination with `identifier` (a DICOM Study Instance UID in `urn:oid:...` form),
+combination with `identifier` (matching DICOM Study Instance UIDs and accession
+numbers in both `{system}|{value}` and value-only `{value}` token forms),
 and SHOULD support searching by `patient` in combination with `_lastUpdated`.
 Servers supporting `patient` with `_lastUpdated` SHALL document their
 timestamp-update behavior in developer documentation.
@@ -79,7 +80,7 @@ describe its released inventory completely.
 * rest[0].resource[0].searchParam[1].name = "identifier"
 * rest[0].resource[0].searchParam[1].definition = "http://hl7.org/fhir/SearchParameter/clinical-identifier"
 * rest[0].resource[0].searchParam[1].type = #token
-* rest[0].resource[0].searchParam[1].documentation = "A DICOM Study Instance UID in `urn:oid:...` form, used with `patient` to look up a specific study."
+* rest[0].resource[0].searchParam[1].documentation = "Used with `patient` to match a DICOM Study Instance UID (`urn:dicom:uid|urn:oid:...` or `urn:oid:...`) or an Accession Number (`{system}|{value}` or value-only `{value}`). Servers SHALL support both forms for Study Instance UIDs and accession numbers, and MAY match other study identifiers."
 * rest[0].resource[0].searchParam[2].name = "_lastUpdated"
 * rest[0].resource[0].searchParam[2].definition = "http://hl7.org/fhir/SearchParameter/Resource-lastUpdated"
 * rest[0].resource[0].searchParam[2].type = #date
