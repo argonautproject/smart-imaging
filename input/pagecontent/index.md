@@ -48,6 +48,7 @@ In scope:
 * Authorizing participating Clinical FHIR, Imaging FHIR, and WADO-RS servers under a single-token baseline (with optional DPoP or per-endpoint OAuth Token Exchange at registration) and server-side token validation (for example, via [SMART Token Introspection](https://hl7.org/fhir/smart-app-launch/token-introspection.html))
 * Mapping `ImagingStudy` read permissions to supported WADO-RS retrieval operations
 * Searching `ImagingStudy` by patient and retrieving DICOM data via WADO-RS
+* Establishing Patient namespaces (`patient_reference_base`), endpoint-specific Patient bindings (`authorization_details`), and business-identifier linkage across cooperating FHIR endpoints ([Multiple Endpoints and Cross-Server Linkage](multi-endpoint.html))
 * Backend Services access, with system scopes and enforcement of each client's pre-authorized permissions
 
 Out of scope (for now):
