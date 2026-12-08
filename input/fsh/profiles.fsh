@@ -33,6 +33,7 @@ types are also permitted. Endpoint coverage for released series is specified in
 * subject only Reference(Patient)
 * subject MS
 * subject ^short = "The patient this study belongs to"
+* subject ^definition = "Reference to the Patient this study belongs to, within the Imaging FHIR Server's effective `patient_reference_base` (see [Patient searches and subject references](multi-endpoint.html#patient-references)). For an externally anchored Imaging FHIR Server, this reference SHALL be an absolute URL pointing to the anchor Patient. For an Imaging FHIR Server using its own Patient namespace, a relative or absolute reference within that base is used. Clients and servers SHALL NOT equate logical IDs across different FHIR base URLs."
 * modality 1..* MS
 * endpoint 0..* MS
 * endpoint only Reference(Endpoint)

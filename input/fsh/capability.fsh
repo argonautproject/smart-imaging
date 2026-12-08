@@ -28,6 +28,11 @@ read and search permissions are specified in
 [Imaging permissions](specification.html#imaging-permissions).
 Discovery of supported grants through `grant_types_supported` and token-endpoint
 authentication metadata is specified in [Discovery](specification.html#discovery).
+Discovery of the endpoint's Patient-reference base is specified in
+[Patient-reference metadata](multi-endpoint.html#patient-reference-base);
+endpoint-specific Patient bindings (`authorization_details`) and user identity
+considerations are specified in
+[Multiple Endpoints and Cross-Server Linkage](multi-endpoint.html#endpoint-patient-context).
 Clients protect tokens and limit their recipients as specified in
 [Client token handling](specification.html#app-token-handling).
 Retrieval accepts any currently valid token from the configured Authorization Server
@@ -76,7 +81,7 @@ describe its released inventory completely.
 * rest[0].resource[0].searchParam[0].name = "patient"
 * rest[0].resource[0].searchParam[0].definition = "http://hl7.org/fhir/SearchParameter/clinical-patient"
 * rest[0].resource[0].searchParam[0].type = #reference
-* rest[0].resource[0].searchParam[0].documentation = "The server SHALL support search by Patient logical ID using relative or absolute Patient references under the FHIR reference-search rules, alone and in combination with `identifier`, and SHOULD support it in combination with `_lastUpdated`. See [Finding studies](specification.html#patient-references)."
+* rest[0].resource[0].searchParam[0].documentation = "The server SHALL support search by the standard `patient` parameter according to [Patient searches and subject references](multi-endpoint.html#patient-references), alone and in combination with `identifier`, and SHOULD support it in combination with `_lastUpdated`. Externally anchored servers require the absolute anchor Patient URL. Clients and servers SHALL NOT equate logical IDs across different FHIR base URLs."
 * rest[0].resource[0].searchParam[1].name = "identifier"
 * rest[0].resource[0].searchParam[1].definition = "http://hl7.org/fhir/SearchParameter/clinical-identifier"
 * rest[0].resource[0].searchParam[1].type = #token
