@@ -196,6 +196,30 @@ Description: "Available study matches when a backing source is unavailable. The 
 * entry[2].resource = imaging-search-incomplete-outcome
 * entry[2].search.mode = #outcome
 
+// ---------- Accession number search response ----------
+
+Instance: imaging-accession-search-response
+InstanceOf: Bundle
+Usage: #example
+Title: "ImagingStudy search by Accession Number"
+Description: "Two CT studies for the same patient matching a single Accession Number (`ACC-2026-0042`), returned with their included SMART WADO-RS Endpoints."
+* type = #searchset
+* total = 2
+* link[0].relation = "self"
+* link[0].url = "https://imaging.example.org/fhir/ImagingStudy?patient=https%3A%2F%2Fclinical.example.org%2Ffhir%2FPatient%2Fpatient-example&identifier=http%3A%2F%2Fris.example.org%2Faccession%7CACC-2026-0042&_include=ImagingStudy:endpoint"
+* entry[0].fullUrl = "https://imaging.example.org/fhir/ImagingStudy/imaging-study-mixed-endpoints"
+* entry[0].resource = imaging-study-mixed-endpoints
+* entry[0].search.mode = #match
+* entry[1].fullUrl = "https://imaging.example.org/fhir/ImagingStudy/imaging-study-series-endpoint"
+* entry[1].resource = imaging-study-series-endpoint
+* entry[1].search.mode = #match
+* entry[2].fullUrl = "https://imaging.example.org/fhir/Endpoint/wado-endpoint-example"
+* entry[2].resource = wado-endpoint-example
+* entry[2].search.mode = #include
+* entry[3].fullUrl = "https://imaging.example.org/fhir/Endpoint/wado-endpoint-secondary-example"
+* entry[3].resource = wado-endpoint-secondary-example
+* entry[3].search.mode = #include
+
 // ---------- Study with mixed endpoint connection types ----------
 
 Instance: qido-endpoint-example
@@ -225,6 +249,11 @@ Title: "ImagingStudy with mixed endpoint connection types"
 Description: "A CT study with two released series and their complete instance inventories. The study-level SMART WADO-RS Endpoint covers both series. The first series inherits that WADO-RS coverage despite having a QIDO-RS Endpoint; the second overrides it with a direct WADO-RS Endpoint for series and instance retrieval. The study and second-series lists also demonstrate mixed connection types."
 * identifier[dicomUid].system = "urn:dicom:uid"
 * identifier[dicomUid].value = "urn:oid:1.2.840.99999999.20261112.1"
+* identifier[accession][0].type = $v2-0203#ACSN
+* identifier[accession][0].system = "http://ris.example.org/accession"
+* identifier[accession][0].value = "ACC-2026-0042"
+* identifier[accession][1].type = $v2-0203#ACSN
+* identifier[accession][1].value = "LOCAL-0042"
 * status = #available
 * subject.reference = "https://clinical.example.org/fhir/Patient/patient-example"
 * modality = $DCM#CT "Computed Tomography"
@@ -259,6 +288,9 @@ Title: "ImagingStudy with series in separate archives"
 Description: "A CT study with two released series in separate archives, each with a direct SMART WADO-RS Endpoint and its complete instance inventory. No study-level Endpoint is advertised. The Client retrieves each series or instance from its designated Endpoint rather than assuming either archive can return the whole study. The source does not supply series or instance numbers for the second series."
 * identifier[dicomUid].system = "urn:dicom:uid"
 * identifier[dicomUid].value = "urn:oid:1.2.840.99999999.20261112.2"
+* identifier[accession][0].type = $v2-0203#ACSN
+* identifier[accession][0].system = "http://ris.example.org/accession"
+* identifier[accession][0].value = "ACC-2026-0042"
 * status = #available
 * subject.reference = "https://clinical.example.org/fhir/Patient/patient-example"
 * modality = $DCM#CT "Computed Tomography"
