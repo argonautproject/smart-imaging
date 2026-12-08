@@ -19,9 +19,11 @@ pages:
   index.md:
     title: Home
   specification.md:
-    title: Specification
+    title: Core Workflow
+  multi-endpoint.md:
+    title: Multiple Endpoints and Cross-Server Linkage
   identifiers.md:
-    title: Imaging Identifiers
+    title: Imaging Primer (DICOM & FHIR)
   networks.md:
     title: Connecting Organizations
   authorization-patterns.md:
@@ -31,9 +33,12 @@ pages:
 
 menu:
   Home: index.html
-  Specification: specification.html
-  Identifiers: identifiers.html
-  Connecting Organizations: networks.html
-  Authorization Patterns: authorization-patterns.html
+  Specification:
+    Core Workflow: specification.html
+    Multiple Endpoints: multi-endpoint.html
+  Guidance:
+    Imaging Primer (DICOM & FHIR): identifiers.html
+    Authorization Patterns: authorization-patterns.html
+    Connecting Organizations: networks.html
   Implementations: implementations.html
   Artifacts: artifacts.html
