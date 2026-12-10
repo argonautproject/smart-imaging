@@ -82,11 +82,14 @@ tokens. Retrieval permissions are specified in
 
 The DICOMweb Server SHALL support series- and instance-level retrieval at
 this endpoint. When advertised at study level, the endpoint covers all released
-series and instances and SHALL support full-study retrieval. When access policy
-releases an authorized subset of a study or series, the DICOMweb Server MAY
-successfully return that released subset on WADO-RS requests while never
-returning unauthorized content. Retrieval remains subject to the token and
-access checks in [Imaging Server authorization](specification.html#imaging-server-authorization)
+series and instances and SHALL support full-study retrieval. Transfer-syntax
+negotiation, fidelity, and `406 Not Acceptable` requirements are specified in
+[Retrieving images](specification.html#retrieving-images-dicomweb-server).
+When access policy releases an authorized subset of a study or series, the
+DICOMweb Server MAY successfully return that released subset on WADO-RS
+requests while never returning unauthorized content. Retrieval remains subject
+to the token and access checks in
+[Imaging Server authorization](specification.html#imaging-server-authorization)
 and [Retrieving images](specification.html#retrieving-images).
 
 Endpoints may be response-local Bundle entries with a `urn:uuid:...` fullUrl,
