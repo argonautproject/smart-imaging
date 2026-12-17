@@ -12,6 +12,17 @@ The guide supports both [SMART App Launch](specification.html#app-launch), for u
 <p><em>The diagram illustrates App Launch under the single-token baseline. Both authorization modes accept currently valid tokens authorizing the requested search or retrieval, including refreshed or newly issued tokens. These roles may be implemented by one product or multiple cooperating products. The dashed connection shows token validation using SMART Token Introspection.</em></p>
 </div>
 
+<div class="note-to-balloters" markdown="1">
+
+This draft invites ballot feedback on four specific design questions:
+
+1. **IHE MADO alignment** ([Relationship to IHE MADO](#relationship-to-ihe-mado)) — whether V1 should remain compatible with MADO without taking a normative dependency, or introduce tighter alignment.
+2. **Externally anchored facade escape hatch** ([Multiple Endpoints](multi-endpoint.html#facade-escape-hatch)) — whether an externally anchored Imaging FHIR Server should allow local `Patient` fallback when a patient is not managed in the Clinical FHIR Server.
+3. **Client experience across topologies** ([Multiple Endpoints](multi-endpoint.html#independent-server-burden)) — whether supporting all three multi-endpoint topologies strikes the right balance between server decoupling and client matching burden.
+4. **Signaling shared Patient identifiers** ([Multiple Endpoints](multi-endpoint.html#shared-identifier-signaling)) — whether independent Patient-hosting servers should have a standard way to indicate which `Patient.identifier` systems are shared across cooperating endpoints.
+
+</div>
+
 ### How it works
 
 1. **Discover** — The client finds the imaging endpoint, either from the clinical FHIR endpoint's `.well-known/smart-configuration` or out-of-band configuration. ([Discovery](specification.html#discovery))
@@ -60,7 +71,18 @@ Out of scope (for now):
 
 ### Relationship to IHE MADO
 
-[IHE MADO (Manifest-based Access to DICOM Objects)](https://profiles.ihe.net/RAD/MADO/) focuses on **document- and manifest-based exchange** (packaging study inventories as shareable imaging manifests), whereas SMART Imaging Access focuses on **RESTful API access** (SMART discovery and authorization, live FHIR R4 `ImagingStudy` search, and direct WADO-RS retrieval). Because they address different exchange patterns, this guide does not take a normative dependency on MADO profiles—while keeping its released `ImagingStudy` UID hierarchy compatible with MADO so servers supporting both can include optional MADO elements (such as `MadoKeyObjectDocumentTitle`, `basedOn` order references, or `DCM#121022` alongside `v2-0203#ACSN` on `identifier[accession]`).
+[IHE MADO (Manifest-based Access to DICOM Objects)](https://profiles.ihe.net/RAD/MADO/) defines a **document- and manifest-based** exchange model—packaging study inventories as FHIR R4 Document Bundles or DICOM Key Object Selection (KOS) manifests distributed over IHE MHD/XDS infrastructures, while leaving user authentication and authorization out of scope. SMART Imaging Access defines a **RESTful API and authorization** model—SMART discovery, live FHIR R4 `ImagingStudy` search scoped by SMART permissions (`patient/`, `user/`, `system/`), and direct DICOMweb WADO-RS retrieval.
+
+Because both guides share FHIR R4 `ImagingStudy` UID hierarchies and WADO-RS (`dicom-wado-rs`) retrieval, they are compatible without imposing each other's conformance footprint:
+
+* **Dual-conformant servers:** Open slicing on `ImagingStudy.identifier`, `endpoint`, `series.endpoint`, and `series.instance` lets an Imaging FHIR Server populate MADO elements and extensions (such as `DCM#110180` on Study Instance UID, `MadoRetrieveLocationUIDExtension` on series WADO-RS Endpoints, `MadoWebViewerEndpoint`, `MadoKeyObjectDocumentTitle`, `MadoNumberOfFrames`, or `basedOn` order references) and expose the same study inventory in MADO Document Bundles for MHD/XDS workflows.
+* **Why V1 takes no normative MADO dependency:** Requiring conformance to `ihe.rad.mado` would add MHD `DocumentReference` two-hop discovery, custom search parameters and R5 cross-version extensions, `Bundle`/`Composition`/`Device` manifest packaging, mandatory `procedureCode` and per-series `RetrieveLocationUID` constraints (which preclude study-level WADO-RS inheritance and metadata-only studies), and IHE ATNA/CT actor groupings—raising the implementation bar for patient-facing apps, EHR facades, and lightweight clinical consumers.
+
+<div class="note-to-balloters" markdown="1">
+
+**IHE MADO alignment:** The working group seeks feedback on whether maintaining FHIR `ImagingStudy` and WADO-RS compatibility *without* a normative dependency on [IHE RAD MADO](https://profiles.ihe.net/RAD/MADO/) is the right posture for V1, or whether specific additional alignment (for example, profile constraints, optional extensions, or a formal MADO dependency) is warranted—and how any added conformance requirements would affect patient-facing apps, EHRs, and imaging servers.
+
+</div>
 
 ### History
 

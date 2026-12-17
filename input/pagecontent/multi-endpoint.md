@@ -6,6 +6,8 @@ When clinical and imaging APIs are hosted on **separate FHIR endpoints**, deploy
 2. **Externally anchored facade** — A separate imaging endpoint (`https://imaging.example.org/fhir`) has no `Patient` store of its own and references the Clinical FHIR Server's `Patient` records. It publishes `patient_reference_base` as `https://clinical.example.org/fhir`, and `ImagingStudy.subject` uses the absolute anchor URL (`https://clinical.example.org/fhir/Patient/123`).
 3. **Independent imaging server** — A separate imaging FHIR server (`https://ris.example.org/fhir`) hosts its own `Patient` resources with its own server-local logical IDs. `patient_reference_base` is omitted (defaults to its own base), and `ImagingStudy.subject` is local (for example, `Patient/987`).
 
+These three topologies are not equivalent for client experience. The unified endpoint and externally anchored facade give clients deterministic `Patient` references across clinical and imaging servers, whereas an independent imaging server places more burden on clients to match and track `Patient` identity across servers (especially in `user/` and `system/` workflows).
+
 Two core rules govern these multi-endpoint topologies: FHIR logical IDs are server-local (`Patient/123` on one server never implies correspondence with `Patient/123` on another), and for single-patient (`patient/`) grants the deployment—not the Client—establishes which `Patient` record is authorized at each participating endpoint.
 
 This page defines the normative requirements for Patient namespaces, endpoint-specific Patient authorization, Patient references, and cross-endpoint resource linkage across multiple FHIR endpoints. The [Core Workflow](specification.html) defines discovery, authorization, search, and retrieval; the [worked examples](#worked-examples) below and the [Imaging Primer](identifiers.html) are non-normative.
@@ -19,6 +21,14 @@ This guide defines `patient_reference_base` as an optional discovery property co
 An Imaging FHIR Server that anchors its studies to another server's Patient namespace (the externally anchored topology above) SHALL publish that anchor server's base URL as `patient_reference_base` in its discovery document. For every endpoint they describe, Clinical and Imaging FHIR Servers SHALL publish the same effective `patient_reference_base` and capabilities in their own discovery document and peer `associated_endpoints` entries.
 
 An `associated_endpoints` array MAY list more than one `smart-imaging-access` endpoint (for example, separate radiology and cardiology archives or RIS/PACS services—externally anchored, independent, or mixed). Each entry declares its own `patient_reference_base` (defaulting to its own `url`).
+
+<a id="facade-escape-hatch"></a>
+
+<div class="note-to-balloters" markdown="1">
+
+**Externally anchored facade escape hatch:** Today, an externally anchored Imaging FHIR Server uses absolute `Patient` references under its declared `patient_reference_base` for all returned studies. We will investigate—and invite ballot feedback on—whether an escape hatch is needed so a facade can fall back to facade-local logical `Patient` IDs when a patient is not managed or available in the external `patient_reference_base` system (such as imported outside priors or de-identified reference cases), and how that affects authorization and client query fan-out across clinical and imaging endpoints.
+
+</div>
 
 <a id="endpoint-patient-context"></a>
 
@@ -54,6 +64,14 @@ Where a deployment advertises multiple `smart-imaging-access` endpoints and a Cl
 
 For user-level access, a launch Patient provides workflow context; the grant is bounded by the authorizing user's permissions. Backend Services has no required launch Patient and uses `system/` scopes within the client's pre-authorized access. These authorization rules are defined in the [Core Workflow](specification.html#imaging-server-authorization).
 
+<a id="independent-server-burden"></a>
+
+<div class="note-to-balloters" markdown="1">
+
+**Client experience across topologies:** The unified endpoint and externally anchored facade topologies give clients deterministic `Patient` references across clinical and imaging servers, whereas an independent Patient-hosting Imaging FHIR Server places greater matching and tracking burden on clients—particularly in `user/` and `system/` workflows that must resolve `Patient` identity across servers via identifier search or `$match`. We invite ballot feedback on whether retaining all three topologies strikes the right balance between loose server coupling and predictable client behavior.
+
+</div>
+
 <a id="cross-endpoint-linkage"></a>
 
 ### Cross-endpoint resource linkage
@@ -67,6 +85,14 @@ For `user/` and `system/` access, a Client using this linkage to locate a corres
 The target server SHALL independently validate the token and authorize the requested operation. A shared identifier never grants authorization.
 
 [SMART 2.2 `fhirContext`](https://hl7.org/fhir/smart-app-launch/STU2.2/scopes-and-launch-context.html#fhir-context) can identify a launch resource by a relative reference or a business identifier. It can appear at the top level of a token response or within an endpoint-specific `authorization_details` entry. A relative reference in an endpoint-specific entry identifies the resource at the applicable FHIR base in `locations`. A business identifier supports correlation with a separate representation at another endpoint. Launch-patient context is carried in `patient`; SMART permits Patient entries in `fhirContext` only with an explicit non-`launch` role.
+
+<a id="shared-identifier-signaling"></a>
+
+<div class="note-to-balloters" markdown="1">
+
+**Signaling shared Patient identifiers:** When clinical and imaging FHIR servers host independent `Patient` resources, clients correlating patients across endpoints need to know which `Patient.identifier` types or systems are shared across cooperating servers. We will explore—and invite ballot feedback on—whether this guide should define a standardized mechanism (for example, in `CapabilityStatement` or discovery metadata) for independent Patient-hosting servers to indicate which identifier types/systems are considered shared identifiers for external matching.
+
+</div>
 
 <a id="worked-examples"></a>
 
